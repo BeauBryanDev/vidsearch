@@ -17,6 +17,8 @@ def main(argv=None):
     i.add_argument("-o", "--out", default=".vidsearch")
     i.add_argument("--encoder", default="siglip")
     i.add_argument("--index", default="numpy", help="numpy | faiss")
+    i.add_argument("--model", help="open_clip model name, e.g. ViT-SO400M-14-SigLIP-384 (more accurate, bigger)")
+    i.add_argument("--pretrained", help="open_clip pretrained tag, e.g. webli")
     i.add_argument("--fps", type=float, default=1.0)
 
     s = sub.add_parser("search", help="Search an existing index")
@@ -27,7 +29,8 @@ def main(argv=None):
 
     a = p.parse_args(argv)
     if a.cmd == "index":
-        vs = VidSearch(encoder=a.encoder, index=a.index, fps=a.fps)
+        kw = {k: v for k, v in {"model": a.model, "pretrained": a.pretrained}.items() if v}
+        vs = VidSearch(encoder=a.encoder, index=a.index, fps=a.fps, encoder_kw=kw)
         vs.add_path(a.path)
         vs.save(a.out)
         print(f"saved index to {a.out}")

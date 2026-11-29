@@ -25,9 +25,10 @@ def merge_hits(hits, window: float = 3.0):
 
 
 class VidSearch:
-    def __init__(self, encoder="siglip", index="numpy", extractor="fixed_fps", fps=1.0, batch_size=32):
+    def __init__(self, encoder="siglip", index="numpy", extractor="fixed_fps", fps=1.0, batch_size=32, encoder_kw=None):
         self.encoder_name, self.index_name = encoder, index
-        self.encoder = get(ENCODERS, encoder)
+        self.encoder_kw = encoder_kw or {}
+        self.encoder = get(ENCODERS, encoder, **self.encoder_kw)
         self.extractor = get(EXTRACTORS, extractor, fps=fps)
         self.index = get(INDEXES, index)
         self.batch_size = batch_size
@@ -69,7 +70,7 @@ class VidSearch:
     def save(self, path: str):
         self.index.save(path)
         with open(os.path.join(path, "config.json"), "w") as f:
-            json.dump({"encoder": self.encoder_name, "index": self.index_name}, f)
+            json.dump({"encoder": self.encoder_name, "index": self.index_name, "encoder_kw": self.encoder_kw}, f)
 
     @classmethod
     def load(cls, path: str) -> "VidSearch":
@@ -79,6 +80,7 @@ class VidSearch:
             cfg = json.load(f)
         obj = cls.__new__(cls)
         obj.encoder_name, obj.index_name = cfg["encoder"], cfg["index"]
-        obj.encoder = get(ENCODERS, cfg["encoder"])
+        obj.encoder_kw = cfg.get("encoder_kw", {})
+        obj.encoder = get(ENCODERS, cfg["encoder"], **obj.encoder_kw)
         obj.index = INDEXES[cfg["index"]].load(path)
         return obj

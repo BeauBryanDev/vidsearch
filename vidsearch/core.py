@@ -73,6 +73,8 @@ class VidSearch:
 
     @classmethod
     def load(cls, path: str) -> "VidSearch":
+        if not os.path.exists(os.path.join(path, "config.json")):
+            raise SystemExit(f"No index found at '{path}'. Run: vidsearch index <video-or-folder> first.")
         with open(os.path.join(path, "config.json")) as f:
             cfg = json.load(f)
         obj = cls.__new__(cls)

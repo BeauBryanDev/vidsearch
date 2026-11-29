@@ -16,6 +16,7 @@ pip install git+https://github.com/Md-Sifat-Bin-Jibon/vidsearch
 vidsearch index ./my_videos          # file or folder
 vidsearch search "dog jumping into a pool"
 ```
+> If `vidsearch` isn't found, use `python -m vidsearch` instead.
 ```
     0:42  0.183  /videos/summer.mp4
     3:15  0.171  /videos/party.mp4

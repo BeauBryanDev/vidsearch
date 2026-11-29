@@ -12,7 +12,7 @@
 
 ## ⚡ Quickstart
 ```bash
-pip install git+https://github.com/sifatbinjibon/vidsearch
+pip install git+https://github.com/Md-Sifat-Bin-Jibon/vidsearch
 vidsearch index ./my_videos          # file or folder
 vidsearch search "dog jumping into a pool"
 ```

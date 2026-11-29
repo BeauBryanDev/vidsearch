@@ -4,7 +4,7 @@ Thanks for helping! Every PR counts, from typo fixes to new models.
 
 ## Setup
 ```bash
-git clone https://github.com/sifatbinjibon/vidsearch && cd vidsearch
+git clone https://github.com/Md-Sifat-Bin-Jibon/vidsearch && cd vidsearch
 pip install -e ".[dev,faiss]"
 pytest
 ```

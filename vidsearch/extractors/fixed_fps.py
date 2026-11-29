@@ -1,3 +1,5 @@
+import os
+
 import cv2
 from PIL import Image
 
@@ -11,9 +13,11 @@ class FixedFPS(Extractor):
         self.fps = fps
 
     def frames(self, path):
+        if not os.path.isfile(path):
+            raise SystemExit(f"File not found: {path} (check the name and extension, e.g. .mp4)")
         cap = cv2.VideoCapture(path)
         if not cap.isOpened():
-            raise FileNotFoundError(path)
+            raise SystemExit(f"Could not open video: {path}")
         rate = cap.get(cv2.CAP_PROP_FPS) or 30
         step = max(1, int(round(rate / self.fps)))
         i = 0

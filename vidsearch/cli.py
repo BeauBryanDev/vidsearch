@@ -1,5 +1,9 @@
 import argparse
 import json
+import os
+
+os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+os.environ.setdefault("HF_HUB_VERBOSITY", "error")
 
 from .core import VidSearch
 
@@ -35,8 +39,10 @@ def main(argv=None):
             if a.json:
                 print(json.dumps(res, indent=2))
             else:
+                top = res[0]["score"] if res else 1
                 for r in res:
-                    print(f"{r['time']:>8}  {r['score']:.3f}  {r['video']}")
+                    bar = "█" * max(1, round(10 * r["score"] / top)) if top > 0 else ""
+                    print(f"{r['time']:>8}  {bar:<10}  {os.path.basename(r['video'])}")
 
 
 if __name__ == "__main__":

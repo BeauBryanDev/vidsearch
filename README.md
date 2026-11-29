@@ -1,0 +1,59 @@
+<h1 align="center">🎬 VidSearch</h1>
+<p align="center"><b>Search inside videos with plain English.</b><br>
+<code>"person in a red shirt"</code> → <code>2:31</code></p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/license-MIT-blue">
+<img src="https://img.shields.io/badge/python-3.9+-green">
+<img src="https://img.shields.io/badge/PRs-welcome-brightgreen">
+</p>
+
+<!-- TODO: demo.gif -->
+
+## ⚡ Quickstart
+```bash
+pip install git+https://github.com/sifatbinjibon/vidsearch
+vidsearch index ./my_videos          # file or folder
+vidsearch search "dog jumping into a pool"
+```
+```
+    0:42  0.183  /videos/summer.mp4
+    3:15  0.171  /videos/party.mp4
+```
+
+### Python
+```python
+from vidsearch import VidSearch
+vs = VidSearch()
+vs.add_path("clip.mp4")
+print(vs.search("sunset over the ocean"))
+```
+
+## 🧠 How it works
+```
+video ─► frames (1 fps) ─► SigLIP image vectors ─► index
+query ─► SigLIP text vector ─────────────────────► nearest frames ─► timestamps
+```
+
+## 🧩 Plugin architecture
+| Component | Built-in | Add yours in |
+|---|---|---|
+| Encoder | `siglip` | `vidsearch/encoders/` |
+| Index | `numpy`, `faiss` | `vidsearch/indexes/` |
+| Extractor | `fixed_fps` | `vidsearch/extractors/` |
+
+## 🗺️ Roadmap
+- [ ] Scene-change frame extraction
+- [ ] Whisper transcript search (hybrid)
+- [ ] Gradio web UI + Hugging Face Space
+- [ ] YouTube URL source
+- [ ] Multilingual queries (Bangla, Hindi, …)
+- [ ] Search by example image
+- [ ] Chroma / Qdrant / LanceDB backends
+- [ ] Benchmarks (CPU vs GPU)
+
+## 🤝 Contributing
+New here? Grab a [`good first issue`](../../issues?q=label%3A%22good+first+issue%22). See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## 📄 License
+MIT © [FluvoSoft](https://www.fluvosoft.com)

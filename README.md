@@ -54,7 +54,7 @@ query ─► SigLIP text vector ────────────────
 - [ ] Benchmarks (CPU vs GPU)
 
 ## 🤝 Contributing
-New here? Grab a [`good first issue`](../../issues?q=label%3A%22good+first+issue%22). See [CONTRIBUTING.md](CONTRIBUTING.md).
+New here? Grab a [`good first issue`](../../issues?q=label%3A%22good+first+issue%22). See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) (code quality & security rules).
 
 ## 📄 License
 MIT © [FluvoSoft](https://www.fluvosoft.com)

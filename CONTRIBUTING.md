@@ -23,4 +23,6 @@ Add a test in `tests/` and open a PR.
 - `ruff check . && pytest` must pass
 - Be kind (see [Code of Conduct](CODE_OF_CONDUCT.md))
 
+Read [AGENTS.md](AGENTS.md) for code quality and security rules.
+
 Start with issues labeled `good first issue`.

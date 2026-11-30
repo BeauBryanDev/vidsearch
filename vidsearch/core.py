@@ -61,10 +61,22 @@ class VidSearch:
         return self.add_video(path)
 
     # ---- search ----
+    def _format(self, hits, k: int) -> List[dict]:
+        return [
+            {"score": round(s, 4), "video": m["video"], "t": m["t"], "time": fmt_ts(m["t"])}
+            for s, m in merge_hits(hits)[:k]
+        ]
+
     def search(self, query: str, k: int = 5) -> List[dict]:
         q = self.encoder.encode_text([query])[0]
-        hits = merge_hits(self.index.search(q, k * 5))[:k]
-        return [{"score": round(s, 4), "video": m["video"], "t": m["t"], "time": fmt_ts(m["t"])} for s, m in hits]
+        return self._format(self.index.search(q, k * 5), k)
+
+    def search_image(self, path: str, k: int = 5) -> List[dict]:
+        from PIL import Image
+
+        img = Image.open(path).convert("RGB")
+        q = self.encoder.encode_images([img])[0]
+        return self._format(self.index.search(q, k * 5), k)
 
     # ---- persistence ----
     def save(self, path: str):

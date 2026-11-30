@@ -8,6 +8,16 @@ os.environ.setdefault("HF_HUB_VERBOSITY", "error")
 from .core import VidSearch
 
 
+def _print_results(res, as_json: bool):
+    if as_json:
+        print(json.dumps(res, indent=2))
+        return
+    top = res[0]["score"] if res else 1
+    for r in res:
+        bar = "█" * max(1, round(10 * r["score"] / top)) if top > 0 else ""
+        print(f"{r['time']:>8}  {bar:<10}  {os.path.basename(r['video'])}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="vidsearch", description="Search inside videos with natural language.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -23,6 +33,7 @@ def main(argv=None):
 
     s = sub.add_parser("search", help="Search an existing index")
     s.add_argument("query", nargs="?")
+    s.add_argument("--image", help="image file to search with instead of a text query")
     s.add_argument("--db", default=".vidsearch")
     s.add_argument("-k", type=int, default=5)
     s.add_argument("--json", action="store_true")
@@ -35,17 +46,17 @@ def main(argv=None):
         vs.save(a.out)
         print(f"saved index to {a.out}")
     else:
+        if a.image and a.query:
+            raise SystemExit("Give either a text query or --image, not both.")
+        if a.image and not os.path.isfile(a.image):
+            raise SystemExit(f"File not found: {a.image}")
         vs = VidSearch.load(a.db)
+        if a.image:
+            _print_results(vs.search_image(a.image, a.k), a.json)
+            return
         queries = [a.query] if a.query else iter(lambda: input("query> ").strip(), "")
         for q in queries:
-            res = vs.search(q, a.k)
-            if a.json:
-                print(json.dumps(res, indent=2))
-            else:
-                top = res[0]["score"] if res else 1
-                for r in res:
-                    bar = "█" * max(1, round(10 * r["score"] / top)) if top > 0 else ""
-                    print(f"{r['time']:>8}  {bar:<10}  {os.path.basename(r['video'])}")
+            _print_results(vs.search(q, a.k), a.json)
 
 
 if __name__ == "__main__":

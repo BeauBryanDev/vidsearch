@@ -49,6 +49,7 @@ class VidSearch:
         ocr_every: float = 2.0,
     ):
         self.encoder_name, self.index_name = encoder, index
+        self.extractor_name, self.fps = extractor, fps 
         self.encoder_kw = encoder_kw or {}
         self.encoder = get(ENCODERS, encoder, **self.encoder_kw)
         self.extractor = get(EXTRACTORS, extractor, fps=fps)
@@ -168,7 +169,13 @@ class VidSearch:
         if len(self.screen_text):
             self.screen_text.save(path)
         with open(os.path.join(path, "config.json"), "w") as f:
-            json.dump({"encoder": self.encoder_name, "index": self.index_name, "encoder_kw": self.encoder_kw}, f)
+            json.dump(
+                    {"encoder": self.encoder_name, 
+                    "index": self.index_name, 
+                    "encoder_kw": self.encoder_kw,
+                    "extractor": self.extractor_name,
+                    "fps":  self.fps }, 
+                    f,)
 
     @classmethod
     def load(cls, path: str) -> "VidSearch":
@@ -181,6 +188,13 @@ class VidSearch:
         obj.encoder_kw = cfg.get("encoder_kw", {})
         obj.encoder = get(ENCODERS, cfg["encoder"], **obj.encoder_kw)
         obj.index = INDEXES[cfg["index"]].load(path)
+        # Older indexes have no "extractor"/"fps" in config.json: fall back to
+        # the defaults they were built with.
+        obj.extractor_name = cfg.get("extractor",  "fixed_fps")
+        obj.fps = cfg.get("fps",1.0)
+        obj.extractor = get( EXTRACTORS, obj.extractor_name,  fps=obj.fps)
+        obj.batch_size = 32
+        obj.ocr_every = 2.0
         obj.transcriber = None
         obj.transcript = TranscriptIndex.load(path)
         obj.ocr = None

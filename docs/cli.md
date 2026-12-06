@@ -16,6 +16,15 @@ vidsearch index PATH [-o OUTPUT] [--fps FPS] [--index numpy|faiss|chroma]
 - `--transcribe` requires the `speech` extra, and `--ocr` requires the `ocr` extra.
 - In a folder, a file that cannot be fully indexed is reported on stderr instead of aborting the run: a file that never opened is skipped, and one that fails mid-decode keeps the frames already decoded (the warning says how many). The index is still saved with everything that worked. Naming a broken file directly still fails with a clear error.
 
+## Inspect an index
+
+```text
+vidsearch info [--db INDEX]
+```
+
+- Prints the encoder, index backend, extractor and fps, frame and video counts, speech and on-screen text segment counts, size on disk, and a per-video frame table with the covered time span.
+- It reads only metadata (`config.json`, vector metas, transcripts), so it never downloads or runs the encoder model.
+
 ## Search an index
 
 ```text

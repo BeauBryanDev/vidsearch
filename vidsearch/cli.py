@@ -157,6 +157,8 @@ def main(argv=None):
     s.add_argument("--json", action="store_true")
     s.add_argument("--html", help="write an HTML report with thumbnails to this path")
     s.add_argument("--mode", default="auto", choices=["auto", "visual", "speech", "text", "hybrid"])
+    s.add_argument("--sort", default="score", choices=["score", "time"],
+                   help="sort results by score (default) or time (chronological)")
     s.add_argument("--video", dest="videos", action="append", metavar="NAME_OR_GLOB",
                    help="restrict results to matching videos, e.g. --video lecture1.mp4 or --video 'lecture*' (repeat)")
     s.add_argument("--window", type=float, default=3.0, metavar="SECONDS",
@@ -211,7 +213,8 @@ def main(argv=None):
             ensure_ffmpeg()
         vs = VidSearch.load(a.db)
         if a.image:
-            res = vs.search_image(a.image, a.k, videos=a.videos, window=a.window, t_min=a.t_from, t_max=a.t_to)
+            res = vs.search_image(a.image, a.k, videos=a.videos, window=a.window, t_min=a.t_from, t_max=a.t_to,
+                                  sort=a.sort)
             _print_results(res, a.json)
             _export(res, a.export)
             if a.html:
@@ -221,7 +224,8 @@ def main(argv=None):
             return
         queries = [a.query] if a.query else iter(lambda: input("query> ").strip(), "")
         for q in queries:
-            res = vs.search(q, a.k, mode=a.mode, videos=a.videos, window=a.window, t_min=a.t_from, t_max=a.t_to)
+            res = vs.search(q, a.k, mode=a.mode, videos=a.videos, window=a.window, t_min=a.t_from, t_max=a.t_to,
+                            sort=a.sort)
             _print_results(res, a.json)
             _export(res, a.export)
             if a.html:

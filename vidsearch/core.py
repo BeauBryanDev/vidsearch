@@ -217,7 +217,7 @@ class VidSearch:
         return self.add_video(path)
 
     # ---- search ----
-    def _format(self, hits, k: int, window: float = 3.0) -> List[dict]:
+    def _format(self, hits, k: int, window: float = 3.0, sort: str = "score") -> List[dict]:
         out = []
         for s, m in merge_hits(hits, window)[:k]:
             r = {"score": round(s, 4), "video": m["video"], "t": m["t"], "time": fmt_ts(m["t"])}
@@ -225,14 +225,21 @@ class VidSearch:
             if "text" in m:
                 r["text"] = m["text"]
             out.append(r)
+        if sort == "time":
+            out.sort(key=lambda r: (r["t"], r["video"]))
         return out
 
     def search(self, query: str, k: int = 5, mode: str = "auto", videos: Optional[List[str]] = None,
-               window: float = 3.0, t_min: Optional[float] = None, t_max: Optional[float] = None) -> List[dict]:
+               window: float = 3.0, t_min: Optional[float] = None, t_max: Optional[float] = None,
+               sort: str = "score") -> List[dict]:
         """mode: visual, speech, text (on-screen), hybrid, or auto (hybrid if any text index exists).
         videos: optional name/glob patterns; only hits from matching videos are returned.
         window: hits from the same video within `window` seconds are merged (best score kept).
-        t_min/t_max: optional seconds; only hits overlapping that time span are returned."""
+        t_min/t_max: optional seconds; only hits overlapping that time span are returned.
+        sort: 'score' (default, best matches first) or 'time' (the top-k merged hits
+        in chronological order by timestamp, then video name)."""
+        if sort not in ("score", "time"):
+            raise ValueError(f"Unknown sort '{sort}'. Use score or time.")
         fetch = k * 20 if videos else k * 5
         if mode == "auto":
             mode = "hybrid" if len(self.transcript) or len(self.screen_text) else "visual"
@@ -251,9 +258,9 @@ class VidSearch:
             speech = [h for h in speech if time_overlaps(h[1], t_min, t_max)]
             screen = [h for h in screen if time_overlaps(h[1], t_min, t_max)]
         if mode == "speech":
-            return self._format(speech, k, window)
+            return self._format(speech, k, window, sort)
         if mode == "text":
-            return self._format(screen, k, window)
+            return self._format(screen, k, window, sort)
         q = self.encoder.encode_text([query])[0]
         visual = self.index.search(q, fetch)
         if videos:
@@ -261,15 +268,19 @@ class VidSearch:
         if t_min is not None or t_max is not None:
             visual = [h for h in visual if time_overlaps(h[1], t_min, t_max)]
         if mode == "visual":
-            return self._format(visual, k, window)
+            return self._format(visual, k, window, sort)
         # Hybrid: visual cosine scores are small (~0.0-0.2), so rescale them to at most 0.8.
         # A full keyword match in speech/on-screen text (score 1.0) therefore outranks the best visual frame.
         top = max((s for s, _ in visual), default=0)
         scaled = [(0.8 * s / top if top > 0 else 0.0, m) for s, m in visual]
-        return self._format(scaled + speech + screen, k, window)
+        return self._format(scaled + speech + screen, k, window, sort)
 
     def search_image(self, path: str, k: int = 5, videos: Optional[List[str]] = None,
-                     window: float = 3.0, t_min: Optional[float] = None, t_max: Optional[float] = None) -> List[dict]:
+                     window: float = 3.0, t_min: Optional[float] = None, t_max: Optional[float] = None,
+                     sort: str = "score") -> List[dict]:
+        """sort: 'score' (default, best matches first) or 'time' (chronological)."""
+        if sort not in ("score", "time"):
+            raise ValueError(f"Unknown sort '{sort}'. Use score or time.")
         from PIL import Image, UnidentifiedImageError
         # wrap PIL's UnidentifiedImageError in SystemExit so that the CLI can catch it and print a nice message
         try:
@@ -283,7 +294,7 @@ class VidSearch:
             hits = [h for h in hits if match_video(h[1]["video"], videos)]
         if t_min is not None or t_max is not None:
             hits = [h for h in hits if time_overlaps(h[1], t_min, t_max)]
-        return self._format(hits, k, window)
+        return self._format(hits, k, window, sort)
 
 
     # ---- persistence ----

@@ -53,3 +53,4 @@ vidsearch search [QUERY] [--db INDEX] [-k RESULTS] [--mode MODE] [--json]
 - Results are sorted by score by default. Use `--sort time` to list the top matches in chronological order instead.
 - Add `--json` for machine-readable results. `--export DIRECTORY` needs FFmpeg to save a short clip around each hit.
 - When the best score is very low, a `No strong match found` hint is printed to stderr with suggestions; `--json` output is never affected.
+- `--csv PATH` writes the results as a spreadsheet (rank, timestamp, video, source, score, transcript snippet) and `--srt PATH` writes them as SRT entries usable as chapter markers in video players.

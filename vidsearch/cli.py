@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import sys
+from urllib.request import pathname2url
 
 os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
 os.environ.setdefault("HF_HUB_VERBOSITY", "error")
@@ -26,18 +27,26 @@ def _use_utf8_output() -> None:
 LOW_SCORE = 0.05  # below this, the best hit is unlikely to be what the user is looking for
 
 
-def _print_results(res, as_json: bool):
+def _osc8(uri: str, text: str) -> str:
+    return f"\x1b]8;;{uri}\x1b\\{text}\x1b]8;;\x1b\\"
+
+
+def _print_results(res, as_json: bool, links: bool = True):
     if as_json:
         print(json.dumps(res, indent=2))
         return
     if not res:
         print("No matches found.")
         return
+    use_links = links and getattr(sys.stdout, "isatty", lambda: False)()
     top = res[0]["score"]
     for r in res:
         bar = "█" * max(1, round(10 * r["score"] / top)) if top > 0 else ""
         tag = {"speech": "🗣", "screen": "🔤"}.get(r.get("source"), "👁")
-        line = f"{r['time']:>8}  {bar:<10}  {tag}  {os.path.basename(r['video'])}"
+        name = os.path.basename(r["video"])
+        if use_links:
+            name = _osc8("file://" + pathname2url(os.path.abspath(r["video"])), name)
+        line = f"{r['time']:>8}  {bar:<10}  {tag}  {name}"
         if r.get("text"):
             snippet = r["text"] if len(r["text"]) <= 70 else r["text"][:67] + "..."
             line += f'  "{snippet}"'
@@ -179,6 +188,8 @@ def main(argv=None):
     s.add_argument("--to", dest="t_to", type=_parse_time, metavar="TIME",
                    help="only show hits at/before TIME, e.g. 300 or 5:00")
     s.add_argument("--export", metavar="DIR", help="cut a +/-3s clip around each hit into DIR (needs ffmpeg)")
+    s.add_argument("--no-links", action="store_true",
+                   help="do not print clickable file links in terminal output")
     s.add_argument("--csv", metavar="PATH", help="also write the results as CSV to this path")
     s.add_argument("--srt", metavar="PATH", help="also write the results as SRT chapter entries to this path")
 
@@ -230,7 +241,7 @@ def main(argv=None):
         if a.image:
             res = vs.search_image(a.image, a.k, videos=a.videos, window=a.window, t_min=a.t_from, t_max=a.t_to,
                                   sort=a.sort)
-            _print_results(res, a.json)
+            _print_results(res, a.json, links=not a.no_links)
             _export(res, a.export)
             _write_outputs(res, a)
             if a.html:
@@ -242,7 +253,7 @@ def main(argv=None):
         for q in queries:
             res = vs.search(q, a.k, mode=a.mode, videos=a.videos, window=a.window, t_min=a.t_from, t_max=a.t_to,
                             sort=a.sort)
-            _print_results(res, a.json)
+            _print_results(res, a.json, links=not a.no_links)
             _export(res, a.export)
             _write_outputs(res, a)
             if a.html:

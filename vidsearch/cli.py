@@ -187,6 +187,7 @@ def main(argv=None):
     i.add_argument("--ocr", action="store_true", help="also index on-screen text with EasyOCR (needs vidsearch[ocr])")
     i.add_argument("--ocr-langs", default="en", help="comma-separated EasyOCR languages, e.g. en,bn")
     i.add_argument("--ocr-every", type=float, default=2.0, help="seconds between OCR'd frames")
+    i.add_argument("--cache-dir", help="where model downloads are stored (default: VIDSEARCH_CACHE or library cache)")
 
     s = sub.add_parser("search", help="Search an existing index")
     s.add_argument("query", nargs="?")
@@ -211,6 +212,7 @@ def main(argv=None):
                    help="do not print clickable file links in terminal output")
     s.add_argument("--csv", metavar="PATH", help="also write the results as CSV to this path")
     s.add_argument("--srt", metavar="PATH", help="also write the results as SRT chapter entries to this path")
+    s.add_argument("--cache-dir", help="where model downloads are stored (default: VIDSEARCH_CACHE or library cache)")
 
     n = sub.add_parser("info", help="Show what an existing index contains")
     n.add_argument("--db", default=".vidsearch")
@@ -219,6 +221,8 @@ def main(argv=None):
 
     _enable_completion(p)
     a = p.parse_args(argv)
+    if getattr(a, "cache_dir", None):
+        os.environ["VIDSEARCH_CACHE"] = a.cache_dir
     if a.cmd == "index":
         kw = {k: v for k, v in {"model": a.model, "pretrained": a.pretrained, "device": a.device}.items() if v}
         tkw = {k: v for k, v in {"model": a.whisper_model, "language": a.language}.items() if v}

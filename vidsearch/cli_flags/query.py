@@ -26,7 +26,8 @@ def video_names(db):
     config = _load_json(os.path.join(db, "config.json"))
     videos = config.get("videos") if isinstance(config, dict) else None
     if not videos:
-        metas = _load_json(os.path.join(db, "metas.json"))
+        saved = _load_json(os.path.join(db, "metas.json"))  # numpy/faiss: {"index": ..., "metas": [...]}
+        metas = saved.get("metas") if isinstance(saved, dict) else None
         videos = [m.get("video") for m in metas if isinstance(m, dict)] if isinstance(metas, list) else []
     return sorted({os.path.basename(v) for v in videos if isinstance(v, str) and v})
 

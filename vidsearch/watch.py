@@ -11,6 +11,16 @@ from .core import VIDEO_EXT
 INSTALL_HINT = 'vidsearch watch needs watchdog: pip install "vidsearch[watch]"'
 
 
+def require_watchdog():
+    """Import watchdog, or exit with the install hint. Returns (FileSystemEventHandler, Observer)."""
+    try:
+        from watchdog.events import FileSystemEventHandler
+        from watchdog.observers import Observer
+    except ImportError:
+        raise SystemExit(INSTALL_HINT) from None
+    return FileSystemEventHandler, Observer
+
+
 def _is_video(path: str) -> bool:
     return os.path.splitext(path)[1].lower() in VIDEO_EXT
 
@@ -30,7 +40,7 @@ def _event_path(event) -> Optional[str]:
     return os.path.abspath(path) if path and _is_video(path) else None
 
 
-def wait_until_settled(paths: Set[str], settle: float, 
+def wait_until_settled(paths: Set[str], settle: float,
                        sleep: Callable[[float], None] = time.sleep) -> Set[str]:
     """Wait until every file in `paths` keeps the same size for `settle` seconds.
 
@@ -76,11 +86,7 @@ def watch(
     `sleep` and `stop` exist for tests. `stop` is checked between polls and
     ends the loop when it returns True. Returns the number of frames indexed.
     """
-    try:
-        from watchdog.events import FileSystemEventHandler
-        from watchdog.observers import Observer
-    except ImportError:
-        raise SystemExit(INSTALL_HINT) from None
+    FileSystemEventHandler, Observer = require_watchdog()
 
     if not os.path.isdir(folder):
         raise SystemExit(f"not a folder: {folder}")

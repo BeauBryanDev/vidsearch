@@ -1,6 +1,6 @@
 """keep an index up to date with a folder (issue #90).
 
-Kept out of cli.py so the command adds only a few lines there. The index flags
+. The index flags
 (--encoder, --extractor, --fps, ...) come from the same cli_flags modules that
 `vidsearch index` uses, so both commands always offer the same options.
 """
@@ -51,14 +51,14 @@ def run(args, index, search) -> None:
         print(f"using the index in {args.db} (its saved encoder, extractor and fps)", file=sys.stderr)
         vs = VidSearch.load(args.db)
     else:
-        kw = {k: v for k, v in {"model": args.model, 
-                                "pretrained": args.pretrained, 
+        kw = {k: v for k, v in {"model": args.model,
+                                "pretrained": args.pretrained,
                                 "device": args.device}.items()
               if v}
-        vs = VidSearch(encoder=args.encoder, 
-                       index=args.index, 
+        vs = VidSearch(encoder=args.encoder,
+                       index=args.index,
                        fps=args.fps,
-                       extractor=args.extractor, 
+                       extractor=args.extractor,
                        encoder_kw=kw)
-        
+
     watch(vs, args.folder, args.db, settle=args.settle, workers=args.workers)

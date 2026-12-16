@@ -122,7 +122,7 @@ def no_sleep(seconds):
 
 def _watch(vs, folder, db, *steps, **kw):
     return watch_mod.watch(vs, str(folder), str(db),
-                           poll=0.01, sleep=no_sleep, 
+                           poll=0.01, sleep=no_sleep,
                            stop=run_steps(*steps), **kw)
 
 
@@ -300,7 +300,8 @@ def cli_run(tmp_path, monkeypatch, fake_watchdog):
             return cls.__new__(cls)
 
     monkeypatch.setattr(cli_watch, "VidSearch", FakeVidSearch)
-    monkeypatch.setattr(cli_watch, "watch", lambda vs, folder, db, **kw: seen.update(watch=(folder, db, kw)))
+    monkeypatch.setattr(cli_watch, "watch", lambda vs, folder, db, **kw: seen.update(vs=vs, watch=(folder, db, kw)))
+    monkeypatch.setattr(cli_watch, "get", lambda table, name, **kw: (name, kw))  # no real Whisper or EasyOCR
 
     def run(*flags):
         seen.clear()
@@ -313,21 +314,45 @@ def cli_run(tmp_path, monkeypatch, fake_watchdog):
 
 def test_cli_creates_an_index_with_the_index_defaults(cli_run):
     seen = cli_run("--db", "newdb")
-    assert seen["new"] == {"encoder": "siglip", 
-                           "index": "numpy", 
-                           "fps": 1.0, 
-                           "extractor": "fixed_fps",
-                           "encoder_kw": {}}
-    assert seen["watch"] == ("videos", "newdb", 
-                             {"settle": 2.0, "workers": 1})
+    assert seen["new"] == {"encoder": "siglip", "index": "numpy", "fps": 1.0, "extractor": "fixed_fps",
+                           "encoder_kw": {}, "transcriber": None, "transcriber_kw": {"model": "base"},
+                           "ocr": None, "ocr_kw": {"languages": ["en"]}, "ocr_every": 2.0}
+    assert seen["watch"] == ("videos", "newdb", {"settle": 2.0, "workers": 1})
 
 
 def test_cli_passes_index_flags_and_settle(cli_run):
     seen = cli_run("--db", "newdb", "--encoder", "mobileclip", "--extractor", "scene", "--fps", "4",
                    "--device", "cpu", "--settle", "5", "--workers", "2")
-    assert seen["new"] == {"encoder": "mobileclip", "index": "numpy", "fps": 4.0, "extractor": "scene",
-                           "encoder_kw": {"device": "cpu"}}
+    new = seen["new"]
+    assert (new["encoder"], new["extractor"], new["fps"]) == ("mobileclip", "scene", 4.0)
+    assert new["encoder_kw"] == {"device": "cpu"}
     assert seen["watch"] == ("videos", "newdb", {"settle": 5.0, "workers": 2})
+
+
+SPEECH_AND_OCR = ["--transcribe", "--whisper-model", "small", "--language", "bn",
+                  "--ocr", "--ocr-langs", "en,bn", "--ocr-every", "5"]
+
+
+def test_cli_new_index_can_transcribe_and_ocr(cli_run):
+    new = cli_run("--db", "newdb", *SPEECH_AND_OCR)["new"]
+    assert (new["transcriber"], new["transcriber_kw"]) == ("whisper", {"model": "small", "language": "bn"})
+    assert (new["ocr"], new["ocr_kw"], new["ocr_every"]) == ("easyocr", {"languages": ["en", "bn"]}, 5.0)
+
+
+def test_cli_existing_index_reattaches_speech_and_ocr(cli_run, tmp_path):
+    (tmp_path / "old").mkdir()
+    (tmp_path / "old" / "config.json").write_text("{}")
+    vs = cli_run("--db", "old", *SPEECH_AND_OCR)["vs"]
+    assert vs.transcriber == ("whisper", {"model": "small", "language": "bn"})
+    assert vs.ocr == ("easyocr", {"languages": ["en", "bn"]})
+    assert vs.ocr_every == 5.0
+
+
+def test_cli_existing_index_attaches_nothing_without_the_flags(cli_run, tmp_path):
+    (tmp_path / "old").mkdir()
+    (tmp_path / "old" / "config.json").write_text("{}")
+    vs = cli_run("--db", "old")["vs"]
+    assert not hasattr(vs, "transcriber") and not hasattr(vs, "ocr")
 
 
 def test_cli_reads_the_index_section_of_the_config_file(cli_run, tmp_path):

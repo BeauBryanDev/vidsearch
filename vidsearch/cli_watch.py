@@ -8,9 +8,10 @@ import argparse
 import os
 import sys
 
-from .cli_flags import cache, extraction, model
+from .cli_flags import cache, extraction, model, ocr, speech
 from .cli_flags._config import apply_defaults
 from .core import VidSearch
+from .registry import OCRS, TRANSCRIBERS, get
 from .watch import require_watchdog, watch
 
 
@@ -22,7 +23,7 @@ def add_parser(sub) -> argparse.ArgumentParser:
     w.add_argument("--settle", type=float, default=2.0, metavar="SECONDS",
                    help="a file must keep the same size this long before it is indexed (default: 2)")
     unused = argparse.ArgumentParser(add_help=False)  # these modules also take the search parser
-    for mod in (model, extraction, cache):
+    for mod in (model, extraction, speech, ocr, cache):
         mod.register(w, unused)
     return w
 
@@ -47,9 +48,17 @@ def run(args, index, search) -> None:
     require_watchdog()  # fail before the model is loaded, which can take a while
     _fill_index_defaults(args, index, search)
 
+    tkw = {k: v for k, v in {"model": args.whisper_model, "language": args.language}.items() if v}
+    ocr_kw = {"languages": args.ocr_langs.split(",")}
     if os.path.exists(os.path.join(args.db, "config.json")):
         print(f"using the index in {args.db} (its saved encoder, extractor and fps)", file=sys.stderr)
         vs = VidSearch.load(args.db)
+        # load() never restores speech or OCR, so attach them again when asked, like `index --incremental`
+        if args.transcribe:
+            vs.transcriber = get(TRANSCRIBERS, "whisper", **tkw)
+        if args.ocr:
+            vs.ocr = get(OCRS, "easyocr", **ocr_kw)
+            vs.ocr_every = args.ocr_every
     else:
         kw = {k: v for k, v in {"model": args.model,
                                 "pretrained": args.pretrained,
@@ -59,6 +68,11 @@ def run(args, index, search) -> None:
                        index=args.index,
                        fps=args.fps,
                        extractor=args.extractor,
-                       encoder_kw=kw)
+                       encoder_kw=kw,
+                       transcriber="whisper" if args.transcribe else None,
+                       transcriber_kw=tkw,
+                       ocr="easyocr" if args.ocr else None,
+                       ocr_kw=ocr_kw,
+                       ocr_every=args.ocr_every)
 
     watch(vs, args.folder, args.db, settle=args.settle, workers=args.workers)

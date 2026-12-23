@@ -13,6 +13,7 @@ os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
 os.environ.setdefault("HF_HUB_VERBOSITY", "error")
 
 from . import cli_watch, doctor, report
+from .cli_flags import _shared, register_all
 from .chapters import video_chapters
 from .cli_flags import _doctor, _shared, register_all
 from .cli_flags._config import apply_defaults
@@ -333,6 +334,7 @@ def main(argv=None):
     n = sub.add_parser("info", help="Show what an existing index contains")
     n.add_argument("--db", default=".vidsearch")
 
+    sub.add_parser("doctor", help="Check your setup: Python, torch, CUDA/MPS, ffmpeg, extras, model cache")
     d = sub.add_parser("doctor", help="Check your setup: Python, torch, CUDA/MPS, ffmpeg, extras, model cache")
     _doctor.register(d)
     cli_watch.add_parser(sub)
@@ -383,6 +385,7 @@ def main(argv=None):
         _show_info(a.db)
         print(f"config          {config_path or '(none)'}")
     elif a.cmd == "doctor":
+        print(doctor.render(doctor.collect()))
         if a.json:
             with _quiet_stdout():
                 info = doctor.collect()
@@ -420,6 +423,7 @@ def main(argv=None):
         vs = VidSearch.load(a.db)
         color = not (a.no_color or os.environ.get("NO_COLOR"))
         if a.image:
+            res = vs.search_image(a.image, a.k, **options)
             res = _page(vs.search_image(a.image, request_k, **options), a.k, a.offset)
             _print_results(res, a.json, links=not a.no_links, color=color,
                            json_thumbs=a.json_thumbs, fmt=a.format)
@@ -433,6 +437,7 @@ def main(argv=None):
         found = False
         queries = [a.query] if a.query else iter(lambda: input("query> ").strip(), "")
         for q in queries:
+            res = vs.search(q, a.k, mode=a.mode, **options)
             res = _page(vs.search(q, request_k, mode=a.mode, **options), a.k, a.offset)
             found = found or bool(res)
             _print_results(res, a.json, links=not a.no_links, color=color,
@@ -467,4 +472,5 @@ def run(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.exit(run())
     sys.exit(run())

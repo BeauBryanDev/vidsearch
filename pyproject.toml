@@ -20,12 +20,13 @@ lancedb = ["lancedb"]
 speech = ["faster-whisper"]
 ocr = ["easyocr"]
 yt = ["yt-dlp"]
+watch = ["watchdog"]
 completion = ["argcomplete>=3"]
 dev = ["pytest", "pytest-cov", "ruff", "hypothesis"]
 app = ["gradio==6.32.0"]
 
 [project.scripts]
-vidsearch = "vidsearch.cli:main"
+vidsearch = "vidsearch.cli:run"
 
 [tool.setuptools.packages.find]
 include = ["vidsearch*"]

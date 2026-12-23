@@ -7,6 +7,7 @@ from queue import Empty
 from typing import List, Optional
 from urllib.parse import urlparse
 
+from .chapters import read_chapters, video_chapters
 from .remote import DEFAULT_MAX_DOWNLOAD_MB, download_to_temp, is_url, remote_size
 from .youtube import download_youtube_to_temp, is_youtube_url
 
@@ -132,7 +133,7 @@ class VidSearch:
         self.ocr = get(OCRS, ocr, **(ocr_kw or {})) if ocr else None
         self.ocr_every = ocr_every
         self.screen_text = TranscriptIndex(source="screen", file="screen_text.json")
-        # path -> {"size", "mtime"} of every video fully indexed so far (issue #20)
+        # path -> size, mtime and optional chapters of every video fully indexed so far (issue #20)
         self.videos = {}
 
     # ---- indexing ----
@@ -234,6 +235,9 @@ class VidSearch:
             st = None
         if st is not None:
             self.videos[key] = {"size": st.st_size, "mtime": st.st_mtime}
+            chapters = read_chapters(path)
+            if chapters:
+                self.videos[key]["chapters"] = chapters
 
     def _already_indexed(self, path: str) -> bool:
         """True if `path` was fully indexed before and the file has not changed since.
@@ -304,8 +308,8 @@ class VidSearch:
         after = sum(1 for s in self.screen_text.segments if s["video"] == video)
         return {"words": words_removed, "segments": before - after}
 
-    def add_path(self, path: str, workers: int = 1, incremental: bool = False, save_to: Optional[str] = None,
-                 max_download_mb: int = DEFAULT_MAX_DOWNLOAD_MB) -> int:
+    def add_path(self, path: str, workers: int = 1, incremental: bool = False,
+                 save_to: Optional[str] = None, max_download_mb: int = DEFAULT_MAX_DOWNLOAD_MB) -> int:
         """Index a video file, a folder of videos, or a remote http(s) URL.
 
         With `incremental=True`, videos that are already in the manifest with the
@@ -541,11 +545,16 @@ class VidSearch:
             fetch *= 2
 
         out = []
+        manifest = getattr(self, "videos", {})
         for s, m in ranked:
             r = {"score": round(s, 4), "video": m["video"], "t": m["t"], "time": fmt_ts(m["t"])}
             r["source"] = m.get("source", "visual")
             if "text" in m:
                 r["text"] = m["text"]
+            for start, end, title in video_chapters(manifest.get(m["video"], {})):
+                if start <= m["t"] < end:
+                    r["chapter"] = title
+                    break
             out.append(r)
         if sort == "time":
             out.sort(key=lambda r: (r["t"], r["video"]))
